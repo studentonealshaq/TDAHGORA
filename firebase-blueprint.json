@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil pessoal, preferências de tema/TDAH e relatório de diagnóstico inicial do usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 240 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "tdahMode": { "type": "string", "enum": ["normal", "dificil", "recuperacao"] },
+        "confrontationLevel": { "type": "string", "enum": ["equilibrado", "intenso", "reflexivo"] },
+        "diagnosisCompleted": { "type": "boolean" },
+        "diagnosisStep": { "type": "number" },
+        "diagnosisReport": { "type": "object" },
+        "activeVision": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "displayName", "email", "theme", "tdahMode", "confrontationLevel", "diagnosisCompleted", "diagnosisStep", "createdAt", "updatedAt"]
+    },
+    "DailyPlan": {
+      "title": "DailyPlan",
+      "description": "Plano diário TDAH-friendly com 1 prioridade principal, até 3 compromissos e fluxo manhã/dia/noite.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "mode": { "type": "string", "enum": ["normal", "dificil", "recuperacao"] },
+        "morningState": { "type": "string", "maxLength": 1200 },
+        "energyLevel": { "type": "number" },
+        "priority": { "type": "object" },
+        "commitments": { "type": "array" },
+        "eveningDone": { "type": "string", "maxLength": 1200 },
+        "eveningPending": { "type": "string", "maxLength": 1200 },
+        "eveningLearned": { "type": "string", "maxLength": 1200 },
+        "eveningAdjustment": { "type": "string", "maxLength": 1200 },
+        "nextRecommendedAction": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "date", "mode", "energyLevel", "commitments", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Hábito essencial rastreado com sequência e datas recentes concluídas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "dimensionId": { "type": "string", "maxLength": 4 },
+        "cue": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "streak": { "type": "number" },
+        "completedDates": { "type": "array" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "title", "dimensionId", "active", "streak", "completedDates", "createdAt", "updatedAt"]
+    },
+    "Dimension": {
+      "title": "Dimension",
+      "description": "Uma das dez dimensões da vida com objetivos, indicador real, ações e histórico.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 4 },
+        "title": { "type": "string", "maxLength": 140 },
+        "score": { "type": "number" },
+        "metricLabel": { "type": "string", "maxLength": 240 },
+        "vision2027": { "type": "string", "maxLength": 1200 },
+        "objectives": { "type": "array" },
+        "actions": { "type": "array" },
+        "history": { "type": "array" },
+        "lastReviewNote": { "type": "string", "maxLength": 1200 },
+        "lastReviewDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "code", "title", "score", "metricLabel", "vision2027", "objectives", "actions", "history", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "Registro auditável da memória persistente separado por fato, hipótese, meta ou acontecimento.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "type": { "type": "string", "enum": ["fato", "hipotese", "meta", "acontecimento"] },
+        "category": { "type": "string", "enum": ["perfil", "diagnostico", "objetivo", "principio", "projeto", "decisao", "aprendizado", "padrao"] },
+        "dimensionId": { "type": "string", "maxLength": 4 },
+        "source": { "type": "string", "enum": ["usuario", "mentor", "diagnostico"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "title", "content", "type", "category", "source", "createdAt", "updatedAt"]
+    },
+    "MentorMessage": {
+      "title": "MentorMessage",
+      "description": "Mensagem histórica da conversa com o mentor Gemini ou entrevista de diagnóstico.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "session": { "type": "string", "enum": ["mentor", "diagnostico"] },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "content": { "type": "string", "maxLength": 8000 },
+        "mode": { "type": "string", "enum": ["conselheiro", "executor", "confronto", "reflexao"] },
+        "savedMemoryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "session", "role", "content", "mode", "createdAt"]
+    },
+    "ReviewEntry": {
+      "title": "ReviewEntry",
+      "description": "Revisão semanal ou mensal com retrato das 10 dimensões e síntese estratégica.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["semanal", "mensal"] },
+        "period": { "type": "string", "maxLength": 20 },
+        "results": { "type": "string", "maxLength": 4000 },
+        "habitsNote": { "type": "string", "maxLength": 1200 },
+        "disciplineNote": { "type": "string", "maxLength": 1200 },
+        "difficulties": { "type": "string", "maxLength": 1200 },
+        "decisions": { "type": "string", "maxLength": 1200 },
+        "learnings": { "type": "string", "maxLength": 1200 },
+        "nextPriorities": { "type": "string", "maxLength": 1200 },
+        "patternsDetected": { "type": "string", "maxLength": 1200 },
+        "aiSynthesis": { "type": "string", "maxLength": 4000 },
+        "dimensionSnapshot": { "type": "object" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["ownerId", "type", "period", "results", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado, preferências e diagnóstico do usuário autenticado."
+    },
+    "/users/{userId}/daily_plans/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyPlan" },
+      "description": "Plano diário TDAH por data YYYY-MM-DD."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Hábitos essenciais e sequências do usuário."
+    },
+    "/users/{userId}/dimensions/{dimensionId}": {
+      "schema": { "$ref": "#/entities/Dimension" },
+      "description": "As dez dimensões da vida (01 a 10)."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "Memória persistente auditável e editável."
+    },
+    "/users/{userId}/mentor_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/MentorMessage" },
+      "description": "Histórico das conversas do mentor e diagnóstico."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewEntry" },
+      "description": "Revisões semanais e mensais."
+    }
+  }
+}

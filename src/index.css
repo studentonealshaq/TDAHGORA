@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-canvas: #F1EFE9;
+  --bg-surface: #FAF9F5;
+  --bg-subtle: #E6E3DA;
+  --border-hairline: #D6D2C7;
+  --text-primary: #101114;
+  --text-secondary: #565960;
+  --text-muted: #676A72;
+  --accent-fill: #C7F000;
+  --accent-ink: #101114;
+  --accent-text: #3E4C00;
+  --danger-text: #9E1C1C;
+}
+
+.dark {
+  --bg-canvas: #101114;
+  --bg-surface: #17191E;
+  --bg-subtle: #1F2228;
+  --border-hairline: #282B33;
+  --text-primary: #F1EFE9;
+  --text-secondary: #9EA1A8;
+  --text-muted: #777A80;
+  --accent-fill: #C7F000;
+  --accent-ink: #101114;
+  --accent-text: #C7F000;
+  --danger-text: #F87171;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100dvh;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-fill);
+    outline-offset: 2px;
+  }
+}
+
+.surface-canvas {
+  background-color: var(--bg-canvas);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+}
+
+.border-hairline {
+  border-color: var(--border-hairline);
+}
+
+.text-ink {
+  color: var(--text-primary);
+}
+
+.text-secondary-ink {
+  color: var(--text-secondary);
+}
+
+.text-muted-ink {
+  color: var(--text-muted);
+}
+
+.text-accent-ink {
+  color: var(--accent-text);
+}
+
+.btn-accent {
+  background-color: var(--accent-fill);
+  color: var(--accent-ink);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+}
+
+.btn-accent:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn-accent:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.35rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

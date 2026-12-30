@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.ownerId == userId &&
+        data.displayName is string && data.displayName.size() <= 140 &&
+        data.email is string && data.email.size() <= 240 &&
+        data.theme in ['dark', 'light'] &&
+        data.tdahMode in ['normal', 'dificil', 'recuperacao'] &&
+        data.confrontationLevel in ['equilibrado', 'intenso', 'reflexivo'] &&
+        data.diagnosisCompleted is bool &&
+        data.diagnosisStep is number && data.diagnosisStep >= 0 && data.diagnosisStep <= 100 &&
+        optStr(data, 'activeVision', 1200) &&
+        (!('diagnosisReport' in data) || data.diagnosisReport == null || data.diagnosisReport is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDailyPlan(data, userId, dateId) {
+      return data.ownerId == userId &&
+        data.date is string && data.date.size() == 10 && data.date == dateId &&
+        data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.mode in ['normal', 'dificil', 'recuperacao'] &&
+        data.energyLevel is number && data.energyLevel >= 1 && data.energyLevel <= 5 &&
+        data.commitments is list && data.commitments.size() <= 3 &&
+        (!('priority' in data) || data.priority == null || data.priority is map) &&
+        optStr(data, 'morningState', 1200) &&
+        optStr(data, 'eveningDone', 1200) &&
+        optStr(data, 'eveningPending', 1200) &&
+        optStr(data, 'eveningLearned', 1200) &&
+        optStr(data, 'eveningAdjustment', 1200) &&
+        optStr(data, 'nextRecommendedAction', 240) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data, userId) {
+      return data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.dimensionId is string && data.dimensionId.size() <= 4 &&
+        optStr(data, 'cue', 240) &&
+        data.active is bool &&
+        data.streak is number && data.streak >= 0 && data.streak <= 10000 &&
+        data.completedDates is list && data.completedDates.size() <= 60 &&
+        (data.completedDates.size() == 0 || data.completedDates[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDimension(data, userId, dimId) {
+      return data.ownerId == userId &&
+        data.code is string && data.code.size() <= 4 && data.code == dimId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.score is number && data.score >= 0 && data.score <= 10 &&
+        data.metricLabel is string && data.metricLabel.size() <= 240 &&
+        data.vision2027 is string && data.vision2027.size() <= 1200 &&
+        data.objectives is list && data.objectives.size() <= 12 &&
+        data.actions is list && data.actions.size() <= 12 &&
+        data.history is list && data.history.size() <= 20 &&
+        optStr(data, 'lastReviewNote', 1200) &&
+        optStr(data, 'lastReviewDate', 20) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.type in ['fato', 'hipotese', 'meta', 'acontecimento'] &&
+        data.category in ['perfil', 'diagnostico', 'objetivo', 'principio', 'projeto', 'decisao', 'aprendizado', 'padrao'] &&
+        optStr(data, 'dimensionId', 4) &&
+        data.source in ['usuario', 'mentor', 'diagnostico'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMentorMessage(data, userId) {
+      return data.ownerId == userId &&
+        data.session in ['mentor', 'diagnostico'] &&
+        data.role in ['user', 'model'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+        data.mode in ['conselheiro', 'executor', 'confronto', 'reflexao'] &&
+        optStr(data, 'savedMemoryId', 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReview(data, userId) {
+      return data.ownerId == userId &&
+        data.type in ['semanal', 'mensal'] &&
+        data.period is string && data.period.size() >= 1 && data.period.size() <= 20 &&
+        data.results is string && data.results.size() <= 4000 &&
+        optStr(data, 'habitsNote', 1200) &&
+        optStr(data, 'disciplineNote', 1200) &&
+        optStr(data, 'difficulties', 1200) &&
+        optStr(data, 'decisions', 1200) &&
+        optStr(data, 'learnings', 1200) &&
+        optStr(data, 'nextPriorities', 1200) &&
+        optStr(data, 'patternsDetected', 1200) &&
+        optStr(data, 'aiSynthesis', 4000) &&
+        (!('dimensionSnapshot' in data) || data.dimensionSnapshot is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // User profile & preferences (strictly owner-isolated, contains email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId) &&
+        incoming().keys().hasAll(['ownerId', 'displayName', 'email', 'theme', 'tdahMode', 'confrontationLevel', 'diagnosisCompleted', 'diagnosisStep', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'displayName', 'email', 'theme', 'tdahMode', 'confrontationLevel', 'diagnosisCompleted', 'diagnosisStep', 'diagnosisReport', 'activeVision', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'theme', 'tdahMode', 'confrontationLevel', 'diagnosisCompleted', 'diagnosisStep', 'diagnosisReport', 'activeVision', 'updatedAt']);
+      allow delete: if false;
+
+      // Daily plans
+      match /daily_plans/{dateId} {
+        allow get: if isValidId(userId) && isValidId(dateId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(dateId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'date', 'mode', 'energyLevel', 'commitments', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'date', 'mode', 'morningState', 'energyLevel', 'priority', 'commitments', 'eveningDone', 'eveningPending', 'eveningLearned', 'eveningAdjustment', 'nextRecommendedAction', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidDailyPlan(incoming(), userId, dateId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(dateId) && isOwner(userId) &&
+          isValidDailyPlan(incoming(), userId, dateId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().date == existing().date &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'morningState', 'energyLevel', 'priority', 'commitments', 'eveningDone', 'eveningPending', 'eveningLearned', 'eveningAdjustment', 'nextRecommendedAction', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(dateId) && isOwner(userId);
+      }
+
+      // Essential habits
+      match /habits/{habitId} {
+        allow get: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(habitId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'title', 'dimensionId', 'active', 'streak', 'completedDates', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'title', 'dimensionId', 'cue', 'active', 'streak', 'completedDates', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidHabit(incoming(), userId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(habitId) && isOwner(userId) &&
+          isValidHabit(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dimensionId', 'cue', 'active', 'streak', 'completedDates', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(habitId) && isOwner(userId);
+      }
+
+      // Ten dimensions
+      match /dimensions/{dimensionId} {
+        allow get: if isValidId(userId) && isValidId(dimensionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(dimensionId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'code', 'title', 'score', 'metricLabel', 'vision2027', 'objectives', 'actions', 'history', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'code', 'title', 'score', 'metricLabel', 'vision2027', 'objectives', 'actions', 'history', 'lastReviewNote', 'lastReviewDate', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidDimension(incoming(), userId, dimensionId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(dimensionId) && isOwner(userId) &&
+          isValidDimension(incoming(), userId, dimensionId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().code == existing().code &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'metricLabel', 'vision2027', 'objectives', 'actions', 'history', 'lastReviewNote', 'lastReviewDate', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Persistent auditable memories
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'title', 'content', 'type', 'category', 'source', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'title', 'content', 'type', 'category', 'dimensionId', 'source', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidMemory(incoming(), userId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId) &&
+          isValidMemory(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'type', 'category', 'dimensionId', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      // Mentor & Diagnosis messages
+      match /mentor_messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(messageId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'session', 'role', 'content', 'mode', 'createdAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'session', 'role', 'content', 'mode', 'savedMemoryId', 'createdAt']) &&
+          incoming().createdAt == request.time &&
+          isValidMentorMessage(incoming(), userId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(messageId) && isOwner(userId) &&
+          isValidMentorMessage(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().session == existing().session &&
+          incoming().role == existing().role &&
+          incoming().content == existing().content &&
+          incoming().mode == existing().mode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['savedMemoryId']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      // Weekly & Monthly reviews
+      match /reviews/{reviewId} {
+        allow get: if isValidId(userId) && isValidId(reviewId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(reviewId) && isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'type', 'period', 'results', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'type', 'period', 'results', 'habitsNote', 'disciplineNote', 'difficulties', 'decisions', 'learnings', 'nextPriorities', 'patternsDetected', 'aiSynthesis', 'dimensionSnapshot', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidReview(incoming(), userId);
+        allow update: if isVerified() && isValidId(userId) && isValidId(reviewId) && isOwner(userId) &&
+          isValidReview(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().type == existing().type &&
+          incoming().period == existing().period &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['results', 'habitsNote', 'disciplineNote', 'difficulties', 'decisions', 'learnings', 'nextPriorities', 'patternsDetected', 'aiSynthesis', 'dimensionSnapshot', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(reviewId) && isOwner(userId);
+      }
+    }
+  }
+}

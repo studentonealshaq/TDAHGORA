@@ -1,0 +1,6 @@
+{
+  "name": "SHAQ OS 2027",
+  "description": "Sistema de transformação pessoal, inteligência estratégica e execução adaptado ao TDAH, com mentor Gemini e memória persistente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
